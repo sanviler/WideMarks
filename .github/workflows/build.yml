@@ -1,0 +1,145 @@
+# Builds WideMarks on Windows, Linux and macOS ONLY when asked: a version tag (v0.4.0, ...) builds the three zips and
+# attaches them to ONE GitHub release (job "release"); "Run workflow" (manual) builds without a release.
+# Plain pushes and pull requests build nothing (Actions minutes are limited: the author decides when to build).
+#
+# What a package contains: the application (widemarks), wmbuild, our own assets and the third-party tools the first start
+# needs (TinyCC, Real-ESRGAN), with their licences (THIRD_PARTY.md). It never contains a file of Skidmarks nor
+# anything made from it: no game data is available here, and the game code is made on the player's computer.
+name: build
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure (Ninja, vcpkg, static SDL2)
+        shell: pwsh
+        run: |
+          $env:VCPKG_ROOT = $env:VCPKG_INSTALLATION_ROOT
+          cmake --preset windows-ci
+
+      - name: Build
+        run: cmake --build --preset windows-ci
+
+      - name: Third-party tools (TinyCC, Real-ESRGAN)
+        run: python scripts/fetch_tools.py windows thirdparty
+
+      - name: Package
+        run: python scripts/package.py windows build-ci thirdparty dist
+
+      - name: Self test (shipped TinyCC compiles and the game loads a module)
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem dist/*.zip).FullName -DestinationPath selftest
+          ./selftest/widemarks/wmbuild.exe selftest/widemarks --selftest
+          $rc = $LASTEXITCODE
+          if (Test-Path selftest/widemarks/build/build.log) { Get-Content selftest/widemarks/build/build.log }
+          if ($rc -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widemarks-windows-x64
+          path: dist/*.zip
+
+  linux:
+    runs-on: ubuntu-22.04          # oldest glibc available: the package (and the TinyCC built here) runs on more systems
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: Build
+        run: |
+          cmake --preset linux -DWM_LINUX_PORTABLE=ON
+          cmake --build build -j
+          strip build/widemarks build/wmbuild
+      - name: Third-party tools (TinyCC from Ubuntu with its source package, Real-ESRGAN)
+        run: |
+          # deb-src for "apt-get source" (the LGPL source of the TinyCC shipped)
+          if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then sudo sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources; fi
+          if [ -f /etc/apt/sources.list ]; then sudo sed -i 's/^# *deb-src/deb-src/' /etc/apt/sources.list; grep -q '^deb-src' /etc/apt/sources.list || sed -n 's/^deb /deb-src /p' /etc/apt/sources.list | sudo tee -a /etc/apt/sources.list; fi
+          sudo apt-get update
+          python3 scripts/fetch_tools.py linux thirdparty
+      - name: Package
+        run: python3 scripts/package.py linux build thirdparty dist
+      - name: Self test (shipped TinyCC compiles and the game loads a module)
+        run: |
+          mkdir selftest && cd selftest && unzip -q ../dist/*.zip
+          ./widemarks/wmbuild widemarks --selftest | tee selftest.log; rc=${PIPESTATUS[0]}
+          cat widemarks/build/build.log || true
+          if [ $rc -ne 0 ]; then
+            echo "--- diagnostics: the shipped TinyCC by hand"
+            ls -la widemarks/tools/tcc widemarks/tools/tcc/bin widemarks/tools/tcc/lib/tcc || true
+            widemarks/tools/tcc/bin/tcc -vv || true
+            widemarks/tools/tcc/bin/tcc -shared -nostdlib -w -DRC_NO_STDINT -Iwidemarks/build/selftest -o /tmp/t.so widemarks/build/selftest/selftest.c; echo "tcc exit $?"
+          fi
+          test $rc -eq 0
+          grep -q "compiler: tcc" selftest.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widemarks-linux-x64
+          path: dist/*.zip
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencies
+        run: brew install sdl2
+      - name: Build
+        run: |
+          cmake --preset linux
+          cmake --build build -j
+      - name: Third-party tools (Real-ESRGAN; the compiler is Apple's Command Line Tools)
+        run: python3 scripts/fetch_tools.py macos thirdparty
+      - name: Package
+        run: python3 scripts/package.py macos build thirdparty dist
+      - name: Self test (system clang compiles and the game loads a module)
+        run: |
+          mkdir selftest && cd selftest && unzip -q ../dist/*.zip
+          ./widemarks/wmbuild widemarks --selftest; rc=$?
+          cat widemarks/build/build.log || true
+          test $rc -eq 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widemarks-macos
+          path: dist/*.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ windows, linux, macos ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release notes (the newest section of CHANGELOG.md)
+        run: |
+          python3 - <<'PY'
+          s = open("CHANGELOG.md", encoding="utf-8").read()
+          a = s.index("\n## ") + 1
+          b = s.find("\n## ", a)
+          body = s[a:b if b > 0 else len(s)].strip()
+          body = body.split("\n", 1)[1].strip() if "\n" in body else ""
+          open("release_notes.md", "w", encoding="utf-8").write(body + "\n\nYou need your own copy of the games: see the README.\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          body_path: release_notes.md

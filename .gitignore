@@ -1,0 +1,51 @@
+# build output
+/build/
+/build-*/
+/out/
+/dist/
+.vs/
+CMakeUserPresets.json
+
+# the original game files and anything made from them: never commit them.
+# The recompiled program (build/gen/skid_*.cpp) is a translation of the original code: it stays in the build folder.
+*.adf
+*.ADF
+*.ipf
+*.hdf
+*.rom
+/games/skidmarks/tools/recomp/skid_seeds.txt
+/SkidmarksAGA/
+/data/
+/gen/
+skid_*.cpp
+prog.bin
+
+# files written by the program
+widemarks.ini
+widemarks_*.png
+skid.defaults
+/_to_delete/
+
+# made at the first start from the player's copy (launcher layout next to the executable)
+/gamedata/
+/remastered/
+install.ini
+skidcode.dll
+skidcode.so
+skidcode.dylib
+skid_*.c
+ussmcode.dll
+ussmcode.so
+ussmcode.dylib
+ussm_*.c
+topaz8.bin
+prepare.progress
+prepare.answer
+# CD images of the player
+*.chd
+*.iso
+*.cue
+# third-party tools: downloaded by scripts/fetch_tools.py, not kept in the repository
+/tools/tcc/
+/tools/realesrgan/
+/thirdparty/
