@@ -16,7 +16,7 @@ import sys
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS = ["README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md"]
+DOCS = ["README.md", "LICENSE", "CHANGELOG.md", "THIRD_PARTY.md", "recomplauncher.json"]
 # never in a package, whatever ends up in the folders (a last line of defence)
 FORBIDDEN = re.compile(r"(\.adf|\.ipf|\.hdf|\.rom|\.chd|\.iso|\.cue|\.key|(skid|ussm)code\.(dll|so|dylib)|install\.ini|topaz8\.bin|gamedata|/gen/|(skid|ussm)_\d+\.c|(skid|ussm)_table\.c)$|/gamedata/|/build/|/games/",
                        re.IGNORECASE)
