@@ -264,7 +264,7 @@ static int runGame(const wm::GameArgs& ga) {
     // first_boot=1 in [ussm] of widemarks.ini: the game is prepared again (os/first_boot.h)
     if (!testing && wm::takeFirstBootFlag(exeDir, "ussm")) std::fprintf(stderr, "launcher: first_boot=1, the game is prepared again\n");
     wm::Settings settings;
-    if (!testing) settings.load(toUtf8(exeDir / "widemarks.ini"), "ussm");
+    if (!testing) settings.load(toUtf8(wm::dataFolder(exeDir) / "widemarks.ini"), "ussm");
 
     const fs::path gameDir = wm::gameFolder(exeDir, "ussm");
     us::Installer installer(toUtf8(exeDir), toUtf8(gameDir));
@@ -1172,7 +1172,7 @@ static int runGame(const wm::GameArgs& ga) {
             const std::vector<dm::Rgb>& src = gpuShown ? gpuPic : video.frame();
             for (size_t k = 0; k < size_t(lw) * lh; ++k) { const dm::Rgb c = src[k]; rgb[k * 3] = c.r; rgb[k * 3 + 1] = c.g; rgb[k * 3 + 2] = c.b; }
             fs::path p;
-            do { p = exeDir / ("widemarks_ussm_" + std::to_string(++shotN) + ".png"); } while (fs::exists(p));
+            do { p = wm::dataFolder(exeDir) / ("widemarks_ussm_" + std::to_string(++shotN) + ".png"); } while (fs::exists(p));
             dm::writePng(toUtf8(p), lw, lh, rgb);
         }
         const uint64_t tShow = SDL_GetPerformanceCounter();

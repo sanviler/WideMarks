@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "build/trackpool.h"
 #include "build/trackcrisp.h"
+#include "os/paths.h"
 #include "platform/png_read.h"
 #include "platform/png_write.h"
 #include <algorithm>
@@ -53,7 +54,7 @@ std::string trackKey(const std::vector<uint8_t>& raw) {
     return t;
 }
 
-std::string trackPoolDir(const std::string& appDir) { return utf8Of(pathOf(appDir) / "games" / "shared" / "tracks"); }
+std::string trackPoolDir(const std::string& appDir) { return utf8Of(gameFolder(pathOf(appDir), "shared") / "tracks"); }
 std::string trackPoolFile(const std::string& poolDir, const std::string& key) { return utf8Of(pathOf(poolDir) / (key + ".png")); }
 bool trackInPool(const std::string& poolDir, const std::string& key) {
     std::error_code ec;

@@ -11,6 +11,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "build/toolchain.h"
+#include "os/paths.h"
 #include "platform/video.h"
 #include "ui/topaz.h"
 #include <SDL.h>
@@ -65,7 +66,7 @@ inline void textCentred(std::vector<dm::Rgb>& px, int cx, int y, const std::stri
 inline void useFont(const std::filesystem::path& appDir) {
     std::error_code ec;
     for (const char* id : {"skidmarks", "ussm"}) {
-        const auto f = appDir / "games" / id / "topaz8.bin";
+        const auto f = wm::gameFolder(appDir, id) / "topaz8.bin";
         if (std::filesystem::is_regular_file(f, ec) && wm::topaz::use(wm::utf8Of(f))) return;
     }
 }

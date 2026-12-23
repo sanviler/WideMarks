@@ -61,6 +61,21 @@ void message(const std::string& text, bool error) {
     SDL_ShowSimpleMessageBox(error ? SDL_MESSAGEBOX_ERROR : SDL_MESSAGEBOX_INFORMATION, "WideMarks", text.c_str(), nullptr);
 }
 
+// started directly by RecompLauncher: the messages of the game in <data>/logs/<game>.log, which its reports take
+void logToLauncherData(const std::string& id) {
+    const fs::path data = wm::launcherData();
+    if (data.empty()) return;
+    std::error_code ec;
+    fs::create_directories(data / "logs", ec);
+    const fs::path log = data / "logs" / (id + ".log");
+#ifdef _WIN32
+    if (!_wfreopen(log.c_str(), L"w", stderr)) return;
+#else
+    if (!std::freopen(log.c_str(), "w", stderr)) return;
+#endif
+    std::setvbuf(stderr, nullptr, _IONBF, 0);
+}
+
 std::string usage() {
     std::string u = std::string("WideMarks ") + WM_VERSION_STRING + "\n\n"
         "widemarks                      the menu of WideMarks\n"
@@ -101,7 +116,7 @@ public:
         // goes, it needs the original files again (os/first_boot.h)
         for (const auto* g : games())
             if (g->available && wm::takeFirstBootFlag(app_, g->id)) std::fprintf(stderr, "launcher: %s will be prepared again from the original files\n", g->id);
-        settings_.load(wm::utf8Of(app_ / "widemarks.ini"), "widemarks");
+        settings_.load(wm::utf8Of(wm::dataFolder(app_) / "widemarks.ini"), "widemarks");
         lastGame_ = settings_.get("last_game");
     }
 
@@ -881,6 +896,7 @@ int main(int argc, char** argv) {
             ga.appDir = appFolder();
             ga.args.assign(args.begin() + long(i) + 2, args.end());
             ga.args.insert(ga.args.begin(), args.begin(), args.begin() + long(i));      // options written before --game
+            if (std::find(ga.args.begin(), ga.args.end(), "--launcher") == ga.args.end()) logToLauncherData(id);
             return g->run(ga);
         }
     }

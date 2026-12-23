@@ -22,13 +22,13 @@ inline bool flagOn(const std::string& v) { return v == "1" || v == "true" || v =
 // the flag as written in widemarks.ini (does not change anything)
 inline bool firstBootRequested(const std::filesystem::path& appDir, const std::string& id) {
     Settings s;
-    s.load(utf8Of(appDir / "widemarks.ini"), id);
+    s.load(utf8Of(dataFolder(appDir) / "widemarks.ini"), id);
     return flagOn(s.get("first_boot"));
 }
 
 inline void requestFirstBoot(const std::filesystem::path& appDir, const std::string& id, bool on) {
     Settings s;
-    s.load(utf8Of(appDir / "widemarks.ini"), id);
+    s.load(utf8Of(dataFolder(appDir) / "widemarks.ini"), id);
     s.set("first_boot", on ? "1" : "0");
     s.save();
 }

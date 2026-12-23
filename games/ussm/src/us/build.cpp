@@ -11,6 +11,7 @@
 #include "us/remaster.h"
 #include "us/trackart.h"
 #include "build/trackpool.h"
+#include "os/paths.h"
 #include "formats/crm.h"
 #include <iterator>
 #include "recomp/m68krecomp.h"
@@ -234,7 +235,7 @@ bool Installer::trackList(std::vector<wm::PoolTrack>& list, std::string& note) {
     // under the key of its own track files (the tracks of TRACK1 and TRACK2), not made again.
     {
         std::error_code ec;
-        const fs::path sk = P(app_) / "games" / "skidmarks";
+        const fs::path sk = wm::gameFolder(P(app_), "skidmarks");
         std::ifstream f(sk / "install.ini");
         std::string all((std::istreambuf_iterator<char>(f)), {});
         const bool valid = all.find("tracks=done") != std::string::npos &&

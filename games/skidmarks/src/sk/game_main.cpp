@@ -177,7 +177,7 @@ static int runGame(const wm::GameArgs& ga) {
     // first_boot=1 in [skidmarks] of widemarks.ini: the game is prepared again (os/first_boot.h)
     if (!testing && wm::takeFirstBootFlag(exeDir, "skidmarks")) std::fprintf(stderr, "launcher: first_boot=1, the game is prepared again\n");
     wm::Settings settings;
-    if (!testing && !settings.load(toUtf8(exeDir / "widemarks.ini"), "skidmarks"))
+    if (!testing && !settings.load(toUtf8(wm::dataFolder(exeDir) / "widemarks.ini"), "skidmarks"))
         settings.importFlat(toUtf8(exeDir / "gripmarks.ini"));       // unpacked over Gripmarks: its settings
 
     // the first start: WideMarks contains no part of Skidmarks. The player's own copy is copied into the folder of the
@@ -870,7 +870,7 @@ static int runGame(const wm::GameArgs& ga) {
                     bench.start = 0;
                     if (++bench.phase == 2) {
                         applyRaceView(ms.raceView);
-                        std::ofstream(exeDir / "benchmark.txt") << bench.text;
+                        std::ofstream(wm::dataFolder(exeDir) / "benchmark.txt") << bench.text;
                     }
                 }
             }
@@ -928,7 +928,7 @@ static int runGame(const wm::GameArgs& ga) {
             std::vector<uint8_t> rgb(size_t(w) * h * 3);
             for (size_t k = 0; k < size_t(w) * h; ++k) { const dm::Rgb c = video.frame()[k]; rgb[k * 3] = c.r; rgb[k * 3 + 1] = c.g; rgb[k * 3 + 2] = c.b; }
             fs::path p;
-            do { p = exeDir / ("widemarks_skidmarks_" + std::to_string(++shotN) + ".png"); } while (fs::exists(p));
+            do { p = wm::dataFolder(exeDir) / ("widemarks_skidmarks_" + std::to_string(++shotN) + ".png"); } while (fs::exists(p));
             dm::writePng(toUtf8(p), w, h, rgb);
         }
         video.present();
