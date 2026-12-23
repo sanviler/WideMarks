@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <mutex>
 #include <string>
@@ -15,6 +16,9 @@ public:
     // folder: a folder with the program "SkidMarks" and gfx/, vehicles/, AGA/, TR0/, TR1/ (WHDLoad install),
     // or a folder with the ADF images (program disk, car disks, track disks). msg: what was found or is missing.
     bool locate(const std::vector<std::string>& folders, std::string& msg);
+    // the disk images of the player given one by one, in any order (widemarks --prepare). bad: the first one that is
+    // not a disk of the game or repeats another one (-1: none), msg: why
+    bool locateDisks(const std::vector<std::string>& images, int& bad, std::string& msg);
     bool ready() const { return ready_; }
     // Amiga path, case-insensitive, an optional "volume:" prefix is ignored
     bool read(const std::string& amigaPath, std::vector<uint8_t>& out) const;
@@ -38,6 +42,9 @@ private:
     bool ready_ = false;
     bool addFolder(const std::string& folder);
     bool addAdfs(const std::string& folder);
+    // added: files of this disk that the disks before it did not have. False: not a disk of the game
+    bool addAdf(const std::filesystem::path& image, bool& program, int& added);
+    bool disksComplete(std::string& missing) const;
 };
 
 } // namespace sk

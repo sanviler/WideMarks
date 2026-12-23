@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "sk/files.h"
+#include "build/toolchain.h"
 #include "formats/adf.h"
 #include "formats/common.h"
 #include "platform/sha256.h"
@@ -32,11 +33,12 @@ static bool readAll(const fs::path& p, std::vector<uint8_t>& out) {
 
 bool Files::addFolder(const std::string& folder) {
     std::error_code ec;
-    const fs::path root(folder);
+    const fs::path root = wm::pathOf(folder);
     bool exe = false;
     for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec)) continue;
-        const std::string rel = fs::relative(it->path(), root, ec).generic_string();
+        const auto u = fs::relative(it->path(), root, ec).generic_u8string();
+        const std::string rel(u.begin(), u.end());
         std::vector<uint8_t> d;
         if (!readAll(it->path(), d)) continue;
         const std::string k = key(rel);
@@ -46,26 +48,62 @@ bool Files::addFolder(const std::string& folder) {
     return exe;
 }
 
+bool Files::addAdf(const fs::path& image, bool& program, int& added) {
+    std::error_code ec;
+    added = 0;
+    if (!fs::is_regular_file(image, ec) || fs::file_size(image, ec) != 901120) return false;
+    std::vector<uint8_t> img;
+    if (!readAll(image, img)) return false;
+    std::map<std::string, dm::Bytes> list;
+    std::string err;
+    if (!dm::adf::listFiles(img, list, err)) return false;
+    std::map<std::string, dm::Bytes> low;
+    for (auto& [n, d] : list) low[key(n)] = d;
+    std::string prefix;
+    if (low.count("skidmarks")) { program = true; prefix = ""; }
+    else if (low.count("car1")) prefix = "aga/";
+    else if (low.count("trak") && low.count("map0")) prefix = low["map0"].size() == 107306 ? "tr0/" : "tr1/";
+    else return false;
+    for (auto& [n, d] : low) { added += files_.count(prefix + n) ? 0 : 1; files_[prefix + n] = d; }
+    return true;
+}
+
 bool Files::addAdfs(const std::string& folder) {
     std::error_code ec;
     bool exe = false;
-    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
-        if (!it->is_regular_file(ec) || it->file_size(ec) != 901120) continue;
-        std::vector<uint8_t> img;
-        if (!readAll(it->path(), img)) continue;
-        std::map<std::string, dm::Bytes> list;
-        std::string err;
-        if (!dm::adf::listFiles(img, list, err)) continue;
-        std::map<std::string, dm::Bytes> low;
-        for (auto& [n, d] : list) low[key(n)] = d;
-        std::string prefix;
-        if (low.count("skidmarks")) { exe = true; prefix = ""; }
-        else if (low.count("car1")) prefix = "aga/";
-        else if (low.count("trak") && low.count("map0")) prefix = low["map0"].size() == 107306 ? "tr0/" : "tr1/";
-        else continue;
-        for (auto& [n, d] : low) files_[prefix + n] = d;
-    }
+    int added = 0;
+    for (fs::directory_iterator it(wm::pathOf(folder), ec), end; !ec && it != end; it.increment(ec)) addAdf(it->path(), exe, added);
     return exe;
+}
+
+bool Files::disksComplete(std::string& missing) const {
+    const bool cars = files_.count("aga/cama") && files_.count("aga/pors") && files_.count("aga/bugg") && files_.count("aga/truc");
+    const bool tracks = files_.count("tr0/map0") && files_.count("tr1/map0");
+    missing = std::string("missing ") + (cars ? "" : "the AGA car disks ") + (tracks ? "" : "the track disks");
+    return cars && tracks;
+}
+
+bool Files::locateDisks(const std::vector<std::string>& images, int& bad, std::string& msg) {
+    files_.clear();
+    ready_ = false;
+    bad = -1;
+    bool exe = false;
+    for (size_t i = 0; i < images.size(); ++i) {
+        int added = 0;
+        const bool known = addAdf(wm::pathOf(images[i]), exe, added);
+        if (known && added > 0) continue;
+        bad = int(i);
+        msg = known ? "This is the same disk as another one you chose. Choose the disk that is still missing."
+                    : "This is not a disk of Skidmarks AGA 1.06. Choose a standard 880 KB .adf image of one of its five disks.";
+        return false;
+    }
+    std::string missing;
+    const bool rest = disksComplete(missing);
+    if (!exe) { msg = "The program disk of Skidmarks AGA 1.06 is not among the disks"; return false; }
+    if (!rest) { msg = "The disks of Skidmarks are not complete: " + missing; return false; }
+    ready_ = true;
+    msg = "game files: " + std::to_string(images.size()) + " ADF images";
+    return true;
 }
 
 bool Files::exportAll(const std::string& folder, std::string& err) const {
@@ -89,20 +127,19 @@ std::string Files::sha256(const std::string& p) const {
 bool Files::locate(const std::vector<std::string>& folders, std::string& msg) {
     for (const std::string& f : folders) {
         std::error_code ec;
-        if (!fs::is_directory(f, ec)) continue;
+        if (!fs::is_directory(wm::pathOf(f), ec)) continue;
         for (const char* sub : {"", "data", "SkidmarksAGA/data"}) {
-            const fs::path p = fs::path(f) / sub;
+            const fs::path p = wm::pathOf(f) / sub;
             if (fs::exists(p / "SkidMarks", ec) || fs::exists(p / "skidmarks", ec)) {
                 files_.clear();
-                if (addFolder(p.string())) { ready_ = true; msg = "game files: " + p.string(); return true; }
+                if (addFolder(wm::utf8Of(p))) { ready_ = true; msg = "game files: " + wm::utf8Of(p); return true; }
             }
         }
         files_.clear();
         if (addAdfs(f)) {
-            const bool cars = files_.count("aga/cama") && files_.count("aga/pors") && files_.count("aga/bugg") && files_.count("aga/truc");
-            const bool tracks = files_.count("tr0/map0") && files_.count("tr1/map0");
-            if (cars && tracks) { ready_ = true; msg = "game files: ADF images in " + f; return true; }
-            msg = std::string("ADF images in ") + f + ": missing " + (cars ? "" : "the AGA car disks ") + (tracks ? "" : "the track disks");
+            std::string missing;
+            if (disksComplete(missing)) { ready_ = true; msg = "game files: ADF images in " + f; return true; }
+            msg = "ADF images in " + f + ": " + missing;
         }
     }
     if (msg.empty()) msg = "Skidmarks files not found (WHDLoad data folder or the five ADF images)";

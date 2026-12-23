@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "us/files.h"
+#include "build/toolchain.h"
 #include "disc/disc.h"
 #include "formats/common.h"
 #include "platform/sha256.h"
@@ -33,11 +34,12 @@ static bool readAll(const fs::path& p, std::vector<uint8_t>& out) {
 
 bool Files::addFolder(const std::string& folder) {
     std::error_code ec;
-    const fs::path root(folder);
+    const fs::path root = wm::pathOf(folder);
     bool exe = false;
     for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
         if (!it->is_regular_file(ec)) continue;
-        const std::string rel = fs::relative(it->path(), root, ec).generic_string();
+        const auto u = fs::relative(it->path(), root, ec).generic_u8string();
+        const std::string rel(u.begin(), u.end());
         std::vector<uint8_t> d;
         if (!readAll(it->path(), d)) continue;
         const std::string k = key(rel);
@@ -106,15 +108,22 @@ static bool hasEntry(const fs::path& dir, const std::string& lowerName, bool fol
 }
 
 bool Files::locate(const std::vector<std::string>& folders, std::string& msg) {
+    // the CD image itself (widemarks --prepare)
+    for (const std::string& f : folders) {
+        std::error_code ec;
+        if (!fs::is_regular_file(wm::pathOf(f), ec)) continue;
+        if (addImage(f, msg)) { ready_ = true; msg = "game files: " + f + " (CD image)"; return true; }
+        return false;
+    }
     // the folder of the game on the CD (SuperSkidmarks+), the WHDLoad data folder, or a folder above them
     for (const std::string& f : folders) {
         std::error_code ec;
-        if (!fs::is_directory(f, ec)) continue;
+        if (!fs::is_directory(wm::pathOf(f), ec)) continue;
         for (const char* sub : {"", "data", "SuperSkidmarks+", "SuperSkidmarks+CD/data"}) {
-            const fs::path p = fs::path(f) / sub;
+            const fs::path p = wm::pathOf(f) / sub;
             if (hasEntry(p, "skid2cd", false) && hasEntry(p, "vehicles", true)) {
                 files_.clear();
-                if (addFolder(p.string())) { ready_ = true; msg = "game files: " + p.string(); return true; }
+                if (addFolder(wm::utf8Of(p))) { ready_ = true; msg = "game files: " + wm::utf8Of(p); return true; }
             }
         }
     }

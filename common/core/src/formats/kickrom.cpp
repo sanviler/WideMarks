@@ -87,10 +87,15 @@ bool topaz8(const Bytes& rom, Font& out, std::string& err) {
 bool findTopaz8(const std::string& folderUtf8, int maxVersion, Font& out, std::string& note) {
     std::error_code ec;
     const fs::path root = P(folderUtf8);
-    if (!fs::is_directory(root, ec)) { note = "no folder"; return false; }
+    const bool one = fs::is_regular_file(root, ec);
+    if (!one && !fs::is_directory(root, ec)) { note = "no folder"; return false; }
     std::vector<fs::path> roms;
     Bytes key;
-    for (auto it = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
+    if (one) {
+        const uintmax_t n = fs::file_size(root, ec);
+        if (romSize(n) || romSize(n - (sizeof kCloanto - 1))) { roms.push_back(root); key = slurp(root.parent_path() / "rom.key"); }
+    }
+    for (auto it = one ? fs::recursive_directory_iterator() : fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, ec);
          !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
         if (it.depth() > 4) { it.disable_recursion_pending(); continue; }
         if (!it->is_regular_file(ec)) continue;

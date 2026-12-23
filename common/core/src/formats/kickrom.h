@@ -20,7 +20,8 @@ bool decode(const Bytes& file, const Bytes& key, Bytes& rom, std::string& err);
 // topaz 8 from a ROM image
 bool topaz8(const Bytes& rom, Font& out, std::string& err);
 // the best topaz 8 in a folder and its subfolders: every file of a ROM size is tried (rom.key found in the same
-// tree); preferred: the highest Kickstart not above maxVersion (0 = any). note: what was found, for the log.
+// tree); a ROM file instead of a folder: only that one, with the rom.key next to it. preferred: the highest
+// Kickstart not above maxVersion (0 = any). note: what was found, for the log.
 bool findTopaz8(const std::string& folderUtf8, int maxVersion, Font& out, std::string& note);
 
 // the extracted font in a small file of the port ("WMTZ", version, revision, 224 x 8 bytes)
