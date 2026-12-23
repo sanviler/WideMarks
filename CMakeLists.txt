@@ -71,7 +71,7 @@ endif()
 
 if(WM_APP)
   # the menu of WideMarks and the command line; each game is a library with an entry (common/os/game_entry.h)
-  set(WM_APP_SOURCES app/main.cpp)
+  set(WM_APP_SOURCES app/main.cpp app/prepare.cpp)
   if(WIN32)
     set(WM_ICON_FILE "${CMAKE_CURRENT_SOURCE_DIR}/app/widemarks.ico")
     configure_file(app/widemarks.rc.in ${CMAKE_BINARY_DIR}/generated/widemarks.rc @ONLY)

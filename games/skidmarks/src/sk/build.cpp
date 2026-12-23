@@ -171,6 +171,20 @@ bool Installer::importGameFiles(const std::string& folder, std::string& err) {
     auto& files = Files::instance();
     std::string msg;
     if (!files.locate({folder}, msg)) { err = msg; return false; }
+    return importLocated(folder, err);
+}
+
+bool Installer::checkProgram(std::string& err) {
+    amiga::Machine m;
+    options().imageOnly = true;
+    const bool ok = m.boot(err);
+    options().imageOnly = false;
+    return ok;
+}
+
+bool Installer::importLocated(const std::string& folder, std::string& err) {
+    auto& files = Files::instance();
+    std::string msg;
     std::error_code ec;
     fs::create_directories(P(gameDataDir()), ec);
     if (!files.exportAll(gameDataDir(), err)) return false;

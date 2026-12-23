@@ -34,6 +34,10 @@ public:
 
     // step 1: the player's files from a folder (WHDLoad data folder or ADF images) -> gamedata
     bool importGameFiles(const std::string& folder, std::string& err);
+    // the same for files that Files has located already; folder: where a Kickstart ROM is looked for (may be empty)
+    bool importLocated(const std::string& folder, std::string& err);
+    // the program among the located files is the version this port takes
+    bool checkProgram(std::string& err);
     // an install of Gripmarks 0.7 in oldDir (gamedata/, remastered/, install.ini): its game files and remastered
     // tracks are taken over (moved if move, otherwise copied); false if there is nothing to take or we have files
     bool takeOverGripmarks(const std::string& oldDir, bool move, std::string& note);

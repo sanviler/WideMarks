@@ -5,6 +5,7 @@
 // comes back. Frontends start a game directly:
 //   widemarks --game skidmarks [options of the game]     (the menu of WideMarks is not shown)
 //   widemarks --game ussm [options of the game]
+//   widemarks --prepare [files]                       (the first start without a window or a question: prepare.cpp)
 //   widemarks --list | --version | --help
 // Menu (the look of the Workbench 3.1): arrow keys / D-pad / stick = choose, Enter / Space / A = start, Escape /
 // Backspace / B = close OPTIONS; the mouse works too. The settings of the menu are the [widemarks] section of widemarks.ini.
@@ -23,6 +24,7 @@
 #include "ui/launcher_page.h"
 #include "version.h"
 #include "asl.h"
+#include "prepare.h"
 #include "requester.h"
 #include <SDL.h>
 #include <algorithm>
@@ -80,6 +82,7 @@ std::string usage() {
     std::string u = std::string("WideMarks ") + WM_VERSION_STRING + "\n\n"
         "widemarks                      the menu of WideMarks\n"
         "widemarks --game <game> [...]  starts a game directly (for frontends); its options follow\n"
+        "widemarks --prepare [...]      prepares a game without a window (for frontends); see the README\n"
         "widemarks --list               the games\n"
         "widemarks --version\n\nGames:\n";
     for (const auto* g : games()) u += std::string("  ") + g->id + "  " + g->name + (g->available ? "" : " (not yet available)") + "\n";
@@ -883,6 +886,7 @@ private:
 
 int main(int argc, char** argv) {
     std::vector<std::string> args(argv + (argc > 0 ? 1 : 0), argv + argc);
+    if (!args.empty() && args[0] == "--prepare") return wm::prepareQuietly(appFolder(), {args.begin() + 1, args.end()});
     // a game directly: widemarks --game <id> [options of the game]
     for (size_t i = 0; i < args.size(); ++i) {
         if (args[i] == "--version") { std::printf("WideMarks %s\n", WM_VERSION_STRING); return 0; }

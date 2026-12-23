@@ -29,6 +29,10 @@ public:
     State check(std::string& why);
     // step 1: the player's files from a folder -> gamedata
     bool importGameFiles(const std::string& folder, std::string& err);
+    // the same for files that Files has located already; folder: where a Kickstart ROM is looked for (may be empty)
+    bool importLocated(const std::string& folder, const std::string& from, std::string& err);
+    // the program among the located files is the version this port takes
+    bool checkProgram(std::string& err);
     // step 2. progress(text, fraction 0-1) is called from the thread that runs build()
     using Progress = wm::Progress;
     bool build(const Progress& progress, std::string& err);
