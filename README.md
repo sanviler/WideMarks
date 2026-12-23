@@ -69,6 +69,20 @@ connection. The ports do not run AmigaOS: they replace the parts the games use.
 
 A game runs in a process and window of its own; when it ends the launcher comes back.
 
+A frontend can also have the first start done without a window and without questions:
+
+    widemarks --prepare --disc1=<ADF> --disc2=<ADF> --disc3=<ADF> --disc4=<ADF> --disc5=<ADF>
+    widemarks --prepare --disc1=<WHDLoad data folder of Skidmarks>
+    widemarks --prepare --ussm=<CD image or folder of Ultimate Super Skidmarks>
+    widemarks --prepare      again after an update, for the games prepared before
+
+`--prepare` is the first argument. The five disks go in any order; `--kickstart=<ROM file>` gives the topaz 8 font.
+It prints its progress (`progress 0.5 <what it does>`) and, when a file cannot be used, `wrong-input <which> <why>`.
+It ends with 0 when the games are ready, 1 when something failed and 2 when there was nothing to prepare. The
+remastered tracks are made when the check of the graphics card says up to about 10 minutes; `--slow-tracks` makes
+them on a slower card too. With the variable `RECOMPLAUNCHER_DATA` set to a folder, `games/`, `widemarks.ini` and the
+screenshots are kept in that folder, with the messages of the games in `logs/`.
+
 ## The launcher
 
 Started without arguments, WideMarks shows its launcher, dressed as the Workbench of AmigaOS 3.1 (its four colours

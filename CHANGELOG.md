@@ -3,6 +3,15 @@
 WideMarks has its own version; each game in it has one too. Before WideMarks, SkidMarks Recomp was the separate
 project Gripmarks (0.1.0-0.7.1, history below).
 
+## Next version
+
+- `widemarks --prepare`: the first start of a game without a window and without questions, for frontends (README).
+- RecompLauncher (`recomplauncher.json`): it asks for your files, prepares the game and has the main options of both
+  games. Started from it, WideMarks keeps `games/` and `widemarks.ini` in the data folder of the launcher (`recompdata`)
+  instead of beside the program. If you already played it there, choose your files once more, or move `games` and
+  `widemarks.ini` into `recompdata`. Started in any other way nothing changes.
+- Windows: game files in a folder with letters outside the system's own alphabet are found.
+
 ## WideMarks 0.4.7 (2026-12-12)
 
 - First start on a weak graphics card: before the long work, a short check enlarges two small pieces of a track with
