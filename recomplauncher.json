@@ -1,0 +1,247 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "WideMarks",
+  "repo": "sanviler/WideMarks",
+  "games": [
+    {
+      "id": "skidmarks",
+      "name": "Skidmarks",
+      "console": "amiga",
+      "args": ["--game", "skidmarks"],
+      "inputs": ["disc1", "disc2", "disc3", "disc4", "disc5"]
+    },
+    {
+      "id": "ussm",
+      "name": "Ultimate Super Skidmarks",
+      "console": "amiga",
+      "args": ["--game", "ussm"],
+      "inputs": ["ussm"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "disc1",
+      "label": "Disc 1: a Skidmarks AGA 1.06 disk (.adf), or your WHDLoad data folder",
+      "help": "The game has five disks: pick them in any order. With the data folder of a WHDLoad install, that folder is all it needs.",
+      "role": "disc",
+      "formats": [
+        { "type": "file", "extensions": ["adf"], "requires": ["disc2", "disc3", "disc4", "disc5"] },
+        { "type": "folder" }
+      ]
+    },
+    {
+      "id": "disc2",
+      "label": "Disc 2: another Skidmarks AGA 1.06 disk (.adf)",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["adf"] }]
+    },
+    {
+      "id": "disc3",
+      "label": "Disc 3: another Skidmarks AGA 1.06 disk (.adf)",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["adf"] }]
+    },
+    {
+      "id": "disc4",
+      "label": "Disc 4: another Skidmarks AGA 1.06 disk (.adf)",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["adf"] }]
+    },
+    {
+      "id": "disc5",
+      "label": "Disc 5: another Skidmarks AGA 1.06 disk (.adf)",
+      "role": "disc",
+      "formats": [{ "type": "file", "extensions": ["adf"] }]
+    },
+    {
+      "id": "ussm",
+      "label": "Your Ultimate Super Skidmarks CD (.chd, .cue with its .bin files, or .iso), or its game folder",
+      "help": "The Amiga CD32 disc from 1997. A folder is the SuperSkidmarks+ folder of the CD, or the data folder of its WHDLoad install.",
+      "role": "game",
+      "formats": [
+        { "type": "file", "extensions": ["chd", "cue", "iso", "bin"] },
+        { "type": "folder" }
+      ]
+    },
+    {
+      "id": "kickstart",
+      "label": "Kickstart ROM (3.1 or older)",
+      "help": "Only its topaz font is read, for the menus. Without it the menus use a similar font. An Amiga Forever ROM needs its rom.key beside it.",
+      "role": "other",
+      "optional": true,
+      "formats": [{ "type": "file" }]
+    }
+  ],
+  "prepare": {
+    "program": ["widemarks.exe", "widemarks"],
+    "args": [
+      "--prepare",
+      "--disc1={input:disc1}",
+      "--disc2={input:disc2}",
+      "--disc3={input:disc3}",
+      "--disc4={input:disc4}",
+      "--disc5={input:disc5}",
+      "--ussm={input:ussm}",
+      "--kickstart={input:kickstart}"
+    ],
+    "label": "Builds the game from your copy, and enlarges its tracks when your graphics card can",
+    "done": ["{data}/games/prepared"],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "slow_tracks",
+        "label": "Remastered tracks on a slow graphics card",
+        "note": "The SUPER HI-RES view needs them. They're made by themselves when that takes about 10 minutes or less. Tick this to make them even if it takes hours.",
+        "default": false,
+        "args": ["--slow-tracks"]
+      }
+    ]
+  },
+  "start": {
+    "program": ["widemarks.exe", "widemarks"]
+  },
+  "config": [
+    { "format": "ini", "file": [{ "path": "{data}/widemarks.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "sk_view",
+      "label": "Race View",
+      "group": "Skidmarks",
+      "help": "Low follows your car (a split screen with 2 to 4 players). High shows the whole track. Super High needs the remastered tracks.",
+      "choices": [
+        { "label": "Low", "set": { "skidmarks/race_view": "lores" } },
+        { "label": "High", "set": { "skidmarks/race_view": "hires" } },
+        { "label": "Super High", "set": { "skidmarks/race_view": "superhires" } }
+      ],
+      "defaults": { "skidmarks/race_view": "lores" }
+    },
+    {
+      "id": "sk_display",
+      "label": "Display",
+      "group": "Skidmarks",
+      "choices": [
+        { "label": "Fullscreen", "set": { "skidmarks/display": "fullscreen" } },
+        { "label": "Window", "set": { "skidmarks/display": "window" } }
+      ],
+      "defaults": { "skidmarks/display": "fullscreen" }
+    },
+    {
+      "id": "sk_window",
+      "label": "Window Size",
+      "group": "Skidmarks",
+      "help": "Only sizes smaller than your desktop are used.",
+      "when": { "skidmarks/display": "window" },
+      "choices": [
+        { "label": "1280x720", "set": { "skidmarks/window_size": "1280x720" } },
+        { "label": "1600x900", "set": { "skidmarks/window_size": "1600x900" } },
+        { "label": "1920x1080", "set": { "skidmarks/window_size": "1920x1080" } }
+      ],
+      "defaults": { "skidmarks/window_size": "1600x900" }
+    },
+    {
+      "id": "sk_music",
+      "label": "Music Volume",
+      "group": "Skidmarks",
+      "slider": { "key": "skidmarks/music", "min": 0, "max": 100, "step": 10, "format": "%.0f" },
+      "defaults": { "skidmarks/music": "100" }
+    },
+    {
+      "id": "sk_sfx",
+      "label": "Effects Volume",
+      "group": "Skidmarks",
+      "slider": { "key": "skidmarks/sfx", "min": 0, "max": 100, "step": 10, "format": "%.0f" },
+      "defaults": { "skidmarks/sfx": "100" }
+    },
+    {
+      "id": "sk_menu_style",
+      "label": "Menu Style",
+      "group": "Skidmarks",
+      "help": "The look of the menu letters and logos.",
+      "choices": [
+        { "label": "Classic", "set": { "skidmarks/menu_style": "classic" } },
+        { "label": "Modern", "set": { "skidmarks/menu_style": "modern" } },
+        { "label": "Arcade", "set": { "skidmarks/menu_style": "arcade" } }
+      ],
+      "defaults": { "skidmarks/menu_style": "classic" }
+    },
+    {
+      "id": "sk_menu_bands",
+      "label": "Menu Side Bands",
+      "group": "Skidmarks",
+      "choices": [
+        { "label": "Dark", "set": { "skidmarks/menu_bands": "dark" } },
+        { "label": "Grid", "set": { "skidmarks/menu_bands": "grid" } },
+        { "label": "Black", "set": { "skidmarks/menu_bands": "black" } }
+      ],
+      "defaults": { "skidmarks/menu_bands": "dark" }
+    },
+    {
+      "id": "sk_smooth",
+      "label": "Smooth Motion",
+      "group": "Skidmarks",
+      "help": "Off always shows one picture for each frame of the game (50 a second).",
+      "choices": [
+        { "label": "On", "set": { "skidmarks/smooth_motion": "auto" } },
+        { "label": "Off", "set": { "skidmarks/smooth_motion": "off" } }
+      ],
+      "defaults": { "skidmarks/smooth_motion": "auto" }
+    },
+    {
+      "id": "us_display",
+      "label": "Display",
+      "group": "Ultimate Super Skidmarks",
+      "choices": [
+        { "label": "Fullscreen", "set": { "ussm/display": "fullscreen" } },
+        { "label": "Window", "set": { "ussm/display": "window" } }
+      ],
+      "defaults": { "ussm/display": "fullscreen" }
+    },
+    {
+      "id": "us_window",
+      "label": "Window Size",
+      "group": "Ultimate Super Skidmarks",
+      "help": "Only sizes smaller than your desktop are used.",
+      "when": { "ussm/display": "window" },
+      "choices": [
+        { "label": "1016x572", "set": { "ussm/window_size": "1016x572" } },
+        { "label": "1524x858", "set": { "ussm/window_size": "1524x858" } },
+        { "label": "2032x1144", "set": { "ussm/window_size": "2032x1144" } }
+      ],
+      "defaults": { "ussm/window_size": "1524x858" }
+    },
+    {
+      "id": "us_theme",
+      "label": "Menu Colors",
+      "group": "Ultimate Super Skidmarks",
+      "choices": [
+        { "label": "Amiga", "set": { "ussm/menu_theme": "amiga" } },
+        { "label": "Carbon", "set": { "ussm/menu_theme": "carbon" } }
+      ],
+      "defaults": { "ussm/menu_theme": "amiga" }
+    },
+    {
+      "id": "us_flying",
+      "label": "Flying Vehicles",
+      "group": "Ultimate Super Skidmarks",
+      "help": "Offers the Chopper, Helicopter, Jet, Ufo and X-Wing too. They're unfinished.",
+      "choices": [
+        { "label": "Off", "set": { "ussm/reserve_vehicles": "off" } },
+        { "label": "On", "set": { "ussm/reserve_vehicles": "on" } }
+      ],
+      "defaults": { "ussm/reserve_vehicles": "off" }
+    }
+  ],
+  "saves": ["{data}/widemarks.ini"],
+  "folders": {
+    "game": [{ "path": "{data}/games" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "system": {
+    "windows": { "version": "10", "minimum": { "os": "Windows 10 or 11, 64-bit" } },
+    "linux": { "glibc": "2.35", "minimum": { "os": "64-bit Linux with SDL2 installed (libsdl2-2.0-0)" } },
+    "macos": { "minimum": { "os": "macOS with SDL2 (brew install sdl2) and Apple's Command Line Tools (xcode-select --install)" } },
+    "notes": "The remastered tracks (SUPER HI-RES view) need a graphics card with Vulkan. Without one the game uses the original track pictures."
+  }
+}
