@@ -201,7 +201,6 @@ int prepareQuietly(const fs::path& appDir, const std::vector<std::string>& args)
     const bool doSk = given ? r.skidmarks() : fs::is_directory(skDir / "gamedata", ec);
     const bool doUs = given ? !r.ussm.empty() : fs::is_directory(usDir / "gamedata", ec);
     if (!doSk && !doUs) { line("No game is prepared yet: your own copy of a game is needed."); return 2; }
-    const fs::path mark = games / "prepared";     // there when a game is ready (a frontend looks for it)
     const double span = doSk && doUs ? 0.5 : 1.0;
     int rc = 0;
     // (one game after the other: the machine of a game is selected by its Installer)
@@ -217,7 +216,6 @@ int prepareQuietly(const fs::path& appDir, const std::vector<std::string>& args)
         if (rc == 0 && !r.kickstart.empty()) topaz::install(r.kickstart, utf8Of(usDir / "topaz8.bin"), 40, note);
         if (rc == 0) rc = make(inst, usDir, r, us::makeLauncherPicture, app, 1 - span, span);
     }
-    if (rc == 0 && !writeFile(mark, "")) { line("cannot write " + utf8Of(mark)); return 1; }
     return rc;
 }
 
