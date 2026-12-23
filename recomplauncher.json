@@ -86,7 +86,6 @@
       "--kickstart={input:kickstart}"
     ],
     "label": "Builds the game from your copy, and enlarges its tracks when your graphics card can",
-    "done": ["{data}/games/prepared"],
     "keeps_copy": true,
     "options": [
       {
